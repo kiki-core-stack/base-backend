@@ -3,7 +3,6 @@ import { registerRoute } from '../../libs/router/registry';
 import { logger } from '../../logger';
 import type { RouteModuleEntry } from '../../types/route';
 
-// Entrypoint
 const startTime = performance.now();
 const routeDefinitions = await discoverRouteDefinitions();
 const routeModules = await Promise.all(

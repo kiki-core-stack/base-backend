@@ -21,9 +21,7 @@ type OpenApiMethod = Exclude<keyof NonNullable<GenerateSpecOptions['defaultOptio
 
 export interface OpenApiDocumentHandlerOptions extends Partial<GenerateSpecOptions> {
     /**
-     * Docs applied to every documented route (`meta.docs` or a validator) of any method, e.g. an error response every
-     * route can return. A route's own fields take precedence and its responses override these per status code.
-     * `defaultOptions` given for a method replaces these docs for that method.
+     * Method-specific `defaultOptions` replace these defaults. Route responses override defaults per status code.
      */
     defaultDocs?: RouteDocs;
 }

@@ -77,10 +77,7 @@ export function registerRoutes(entries: RouteModuleEntry[]) {
 }
 
 /**
- * Registers a middleware for every file route whose path matches `pattern`.
- *
- * Matching runs once at registration, so it only applies to routes registered afterwards.
- * `pattern` is either an exact route path (`/api/foo/:id`) or a prefix ending with `/*` (`/api/*`).
+ * Register middleware before the first file route. Patterns match route definitions at registration time.
  */
 export function useRouteMiddleware(pattern: string, handler: RouteMiddlewareHandler) {
     if (isRouteRegistrationStarted) throw new Error('Route middlewares must be registered before routes are loaded');

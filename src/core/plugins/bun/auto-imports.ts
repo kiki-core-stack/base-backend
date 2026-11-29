@@ -45,55 +45,6 @@ const dtsFileHeader = `
 const dtsFilePath = corePaths.projectSrcDir.join('core/.generated/auto-imports.d.ts').value;
 
 // Functions
-export function autoImports(options: Partial<AutoImportsOptions>) {
-    return {
-        name: 'bun-auto-imports',
-        async setup(builder: PluginBuilder) {
-            const resolvedOptions: AutoImportsOptions = {
-                globs: [],
-                imports: [],
-                ...options,
-            };
-
-            const normalizedImports = resolvedOptions.imports.map((importDefinition) => ({
-                ...importDefinition,
-                from: normalizeImportPath(importDefinition.from, corePaths.projectRoot),
-            }));
-
-            const matchedFiles = await collectMatchedFiles(resolvedOptions.globs);
-            // Only include named exports and named star exports; skip default exports and type declarations
-            const parsedImports = await extractExportsAsImports(matchedFiles);
-            const imports = [
-                ...parsedImports,
-                ...normalizedImports,
-            ];
-
-            const unimport = createUnimport({ imports });
-            await Bun.write(dtsFilePath, `${dtsFileHeader}${await unimport.generateTypeDeclarations()}\n`);
-            if (!imports.length) return;
-
-            builder.onLoad(
-                {
-                    filter: new RegExp(
-                        `${escapeRegExp(corePaths.projectSrcDir.value)}.*${allowedExtensionsRegexpString}$`,
-                        'i',
-                    ),
-                },
-                async ({ path }) => {
-                    const fileContent = await Bun.file(path).text();
-                    const transformedFileContent = await unimport.injectImports(fileContent);
-                    return {
-                        contents: transformedFileContent.code,
-                        loader: path.slice(-2).toLowerCase() as Loader,
-                    };
-                },
-            );
-
-            logger.info(`[auto-imports] ${imports.length} imports resolved`);
-        },
-    };
-}
-
 async function collectFileExportsRecursively(filePath: string, visitedFiles: Set<string>): Promise<Import[]> {
     if (visitedFiles.has(filePath)) return [];
     visitedFiles.add(filePath);
@@ -128,7 +79,6 @@ async function collectFileExportsRecursively(filePath: string, visitedFiles: Set
                     break;
                 }
 
-                // Preserve bare package specifiers so packages: 'external' still applies.
                 const specifier = normalizeImportPath(esmExport.specifier, new Path(filePath).dirname());
 
                 // Keep the original binding and exported alias without importing the barrel.
@@ -154,7 +104,6 @@ async function collectFileExportsRecursively(filePath: string, visitedFiles: Set
             }
             case 'star': {
                 if (!esmExport.specifier) break;
-                // Preserve bare package specifiers so packages: 'external' still applies.
                 const fileDir = new Path(filePath).dirname();
                 const specifier = normalizeImportPath(esmExport.specifier, fileDir);
                 if (esmExport.name) {
@@ -166,8 +115,7 @@ async function collectFileExportsRecursively(filePath: string, visitedFiles: Set
                 } else if (new Path(specifier).isAbsolute()) {
                     resolvedImports.push(...await collectFileExportsRecursively(specifier, visitedFiles));
                 } else {
-                    // Keep the bare specifier and collect names without executing package code.
-                    // Builtins have no source file, so read them from the already loaded runtime module.
+                    // Builtins have no source file. Parse other packages without executing their code.
                     const exportNames = isBuiltin(specifier)
                         ? objectKeys(process.getBuiltinModule(specifier) ?? {})
                         : await resolveModuleExportNames(specifier, { url: pathToFileURL(filePath) });
@@ -215,6 +163,54 @@ async function collectMatchedFiles(globPatterns: string[]) {
     return Array.from(matchedFiles).sort();
 }
 
+export function createAutoImportsPlugin(options: Partial<AutoImportsOptions>) {
+    return {
+        name: 'bun-auto-imports',
+        async setup(builder: PluginBuilder) {
+            const resolvedOptions: AutoImportsOptions = {
+                globs: [],
+                imports: [],
+                ...options,
+            };
+
+            const normalizedImports = resolvedOptions.imports.map((importDefinition) => ({
+                ...importDefinition,
+                from: normalizeImportPath(importDefinition.from, corePaths.projectRoot),
+            }));
+
+            const matchedFiles = await collectMatchedFiles(resolvedOptions.globs);
+            const parsedImports = await extractExportsAsImports(matchedFiles);
+            const imports = [
+                ...parsedImports,
+                ...normalizedImports,
+            ];
+
+            const unimport = createUnimport({ imports });
+            await Bun.write(dtsFilePath, `${dtsFileHeader}${await unimport.generateTypeDeclarations()}\n`);
+            if (!imports.length) return;
+
+            builder.onLoad(
+                {
+                    filter: new RegExp(
+                        `${escapeRegExp(corePaths.projectSrcDir.value)}.*${allowedExtensionsRegexpString}$`,
+                        'i',
+                    ),
+                },
+                async ({ path }) => {
+                    const fileContent = await Bun.file(path).text();
+                    const transformedFileContent = await unimport.injectImports(fileContent);
+                    return {
+                        contents: transformedFileContent.code,
+                        loader: path.slice(-2).toLowerCase() as Loader,
+                    };
+                },
+            );
+
+            logger.info(`[auto-imports] ${imports.length} imports resolved`);
+        },
+    };
+}
+
 async function extractExportsAsImports(files: string[]) {
     const visitedFiles = new Set<string>();
     const imports: Import[] = [];
@@ -229,5 +225,6 @@ function isEligibleSourceFile(filePath: string) {
 function normalizeImportPath(path: string, basePath: Path) {
     if (path.startsWith('@/')) return corePaths.projectSrcDir.join(path.substring(2)).value;
     if (path.startsWith('.')) return Path.resolve(basePath, path).value;
+    // Bun needs the bare specifier to keep packages external when bundling.
     return path;
 }

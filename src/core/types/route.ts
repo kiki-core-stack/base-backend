@@ -32,7 +32,7 @@ export interface RouteDefinition {
 
 export interface RouteDocs extends Omit<DescribeRouteOptions, 'responses'> {
     /**
-     * Response docs keyed by status code. A schema alone documents an `application/json` response.
+     * A bare schema describes an `application/json` response.
      */
     responses?: Partial<Record<'default' | number, RouteDocsResponse | z.ZodType>>;
 }
@@ -46,12 +46,6 @@ export interface RouteDocsResponse {
     schema?: z.ZodType;
 }
 
-/**
- * Per-route metadata passed to `defineRoute(meta)`.
- *
- * Extend it with declaration merging. Required fields added downstream make the
- * `defineRoute` argument required as well.
- */
 export interface RouteMeta {
     docs?: RouteDocs;
 }
