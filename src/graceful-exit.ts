@@ -25,10 +25,10 @@ export async function gracefulExit(server?: Server<undefined>) {
                         await server?.stop().catch((error: unknown) => errors.push(error));
 
                         // Close application-owned resources here, after requests have drained.
-                        await wsIoClient.disconnect().catch((error) => errors.push(error));
+                        await wsIoClient.disconnect().catch((error: unknown) => errors.push(error));
 
                         redisClient.close();
-                        await mongoose.disconnect().catch((error) => errors.push(error));
+                        await mongoose.disconnect().catch((error: unknown) => errors.push(error));
 
                         if (errors.length) throw new AggregateError(errors, 'Resource cleanup failed');
                     },
