@@ -1,5 +1,5 @@
 /**
- * All paths are for development only.
+ * These paths refer to the source tree during development and bundling.
  */
 
 import { Path } from '@kikiutils/shared/classes/path';

@@ -8,11 +8,8 @@ import type {
 
 type CreateHandlers = ReturnType<typeof createFactory>['createHandlers'];
 
-// Functions
 /**
- * Defines a file route: `export default defineRoute(meta)(...handlers)`.
- *
- * The second call is Hono's `createHandlers`, so middleware Env/Input types merge into the final handler.
+ * Hono's `createHandlers` overloads carry middleware Env and Input types into the final handler.
  */
 export function defineRoute(...args: RouteMetaArgs): CreateHandlers {
     const meta: Partial<RouteMeta> = args[0] ?? {};

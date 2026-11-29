@@ -11,11 +11,6 @@ import { normalizeRouteDocsResponse } from './openapi';
 const isResponseValidationEnabled = process.env.VALIDATE_RESPONSES === 'true';
 
 // Functions
-/**
- * When `VALIDATE_RESPONSES=true`, checks JSON responses against `meta.docs.responses` schemas and logs mismatches.
- *
- * It never alters or rejects the response.
- */
 export function createResponseValidationMiddleware(route: RegisteredRoute): MiddlewareHandler | undefined {
     if (!isResponseValidationEnabled || !route.meta.docs?.responses) return;
     const statusToSchemaMap = new Map<number, z.ZodType>();

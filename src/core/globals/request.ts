@@ -47,13 +47,7 @@ function createTrustedProxies(value: string) {
 }
 
 /**
- * Returns the client IP, resolving `X-Forwarded-For` only through trusted proxies.
- *
- * Starting from the connection address, each trusted hop is replaced by the next `X-Forwarded-For` entry from the
- * right; the first untrusted address is the client. Trusted proxies come from `SERVER_TRUSTED_PROXIES` (comma-separated
- * IPs, CIDRs or `loopback` / `linklocal` / `uniquelocal`), defaulting to all three named subnets.
- *
- * Returns `undefined` only when the connection address is unavailable (e.g. unix sockets or `app.request()`).
+ * Each trusted proxy vouches only for the hop immediately to its left in `X-Forwarded-For`.
  */
 export function getClientIp(ctx: Context) {
     // Bun.serve passes the server as the second fetch argument, which Hono exposes as ctx.env.
@@ -75,7 +69,6 @@ function isTrustedProxy(ip: string) {
 
 function normalizeIp(ip?: string) {
     if (!ip || !isIP(ip)) return;
-    // Unwrap IPv4-mapped IPv6 addresses (::ffff:127.0.0.1) so callers always get plain IPv4.
     const mappedIpv4 = ip.toLowerCase().startsWith('::ffff:') ? ip.slice(7) : undefined;
     return mappedIpv4 && isIP(mappedIpv4) === 4 ? mappedIpv4 : ip;
 }

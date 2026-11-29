@@ -2,13 +2,10 @@
 
 ## 啟動流程
 
-- dev：nodemon 執行 core/entrypoints/development.ts，它先載入 core/bootstrap，再載入 src/index.ts。
-- build：core/build.ts 先執行 core/generators/routes/production.ts，產生靜態路由 loader，再用根目錄 build.ts 的 runBuild 打包到 dist。
-- prod：dist/core/entrypoints/production.js 是 supervisor，會 spawn `SERVER_WORKERS`（預設 4）個 worker，每個 worker 都執行 dist/index.js，以 `reusePort` 共用同一個 port。
-- src/index.ts 是兩個環境共用的 app 入口。
+- 開發環境先註冊 Bun plugins 再載入 app，讓自動匯入在 app 載入時生效。自動匯入的型別宣告也由 plugin 初始化時產生。
+- 打包前產生靜態路由 loader。開發環境與正式環境的 workers 共用 `src/index.ts`。Supervisor 依 `SERVER_WORKERS` 啟動 workers，各 worker 以 `reusePort` 共用同一個 port。
 
 ## 框架行為
 
-- loaders/routes/：dev 動態掃描並 import 路由，失敗只記 log、不中斷啟動；prod 用 generators/ 產生的靜態 loader（gitignored），失敗時啟動直接失敗。
-- plugins/bun/auto-imports.ts：掃描 core/globals 的 export，用 unimport 注入成全域並產生 d.ts（bootstrap 時產生）。
-- 路由檔名格式是 name.method[.dev|.prod].ts，[x] 會轉成 :x；index.method.ts 對應目錄本身（users/index.get.ts 是 /users）；有 .dev／.prod 的只在該環境載入，沒有的兩個環境都載入。
+- 開發環境記錄個別路由的匯入或註冊錯誤後繼續啟動，正式環境遇到這類錯誤會讓 worker 啟動失敗。
+- 路由檔名採 `name.method[.dev|.prod].ts`，也接受 `.mjs`。`[x]` 對應 `:x`，`index.method.ts` 對應目錄本身（`users/index.get.ts` 是 `/users`）。加上 `.dev` 或 `.prod` 可限定載入環境。

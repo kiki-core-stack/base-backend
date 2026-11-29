@@ -7,6 +7,7 @@ import { withTimeout } from 'es-toolkit/promise';
 
 interface WorkerProcess {
     logPrefix: string;
+    restartTimer?: ReturnType<typeof setTimeout>;
     subprocess: Subprocess<'ignore', 'inherit', 'inherit'>;
 }
 
@@ -40,7 +41,7 @@ function createAndSetWorker(index: number) {
             }
 
             logger.info(logPrefix, 'Restarting in 1 second...');
-            setTimeout(() => !shutdownPromise && createAndSetWorker(index), 1000);
+            workerProcesses[index]!.restartTimer = setTimeout(createAndSetWorker, 1000, index);
         },
         stdio: [
             'ignore',
@@ -68,6 +69,7 @@ function shutdown(signal: NodeJS.Signals = 'SIGTERM') {
         async () => {
             logger.info('Shutting down all workers...');
             const results = await Promise.allSettled(workerProcesses.map(async (workerProcess) => {
+                clearTimeout(workerProcess.restartTimer);
                 workerProcess.subprocess.kill(signal);
                 const exitCode = await workerProcess.subprocess.exited;
                 if (exitCode !== 0) throw new Error(`${workerProcess.logPrefix} exited with code ${exitCode}`);
@@ -76,19 +78,21 @@ function shutdown(signal: NodeJS.Signals = 'SIGTERM') {
 
             const errors = results
                 .filter((result) => result.status === 'rejected')
-                .map((result) => result.reason);
+                .map((result): unknown => result.reason);
 
             if (errors.length) throw new AggregateError(errors, 'Worker cleanup failed');
             logger.info('All workers shut down');
         },
         35 * 1000,
-    ).catch((error) => {
+    ).catch((error: unknown) => {
         logger.error('Worker shutdown failed', error);
         process.exit(1);
     });
 }
 
-// exit listeners must be synchronous. Never leave child processes behind.
+// Register events and signals
+
+// Exit listeners must terminate child processes synchronously.
 process.once(
     'exit',
     () => {

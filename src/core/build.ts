@@ -9,10 +9,7 @@ await import('./generators/routes/production');
 
 logger.info('Starting build...');
 
-// Bun bug (still present in 1.4.4): a bundled module containing `export * from '<external module>'`
-// produces undefined bindings (ReferenceError at startup), however it is imported.
-// Dev is unaffected because it does not bundle. In bundled code, re-export external modules by name
-// (`export { a } from 'pkg'`) or as a namespace (`export * as ns from 'pkg'`) instead.
+// Bun can leave external star re-exports undefined in a bundle. Use named or namespace re-exports.
 await runBuild({
     entrypoints: [
         corePaths.projectSrcDir.join('core/entrypoints/production.ts').value,

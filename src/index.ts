@@ -11,7 +11,7 @@ import {
 } from '@/graceful-exit';
 
 // Constants/Variables
-let server: Server<any> | undefined;
+let server: Server<undefined> | undefined;
 
 // Functions
 function handleFatalError(error: unknown) {
