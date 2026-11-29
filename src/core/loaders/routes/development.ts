@@ -1,6 +1,7 @@
 import { discoverRouteDefinitions } from '../../libs/router/discovery';
 import { registerRoute } from '../../libs/router/registry';
 import { logger } from '../../logger';
+import type { RouteModuleEntry } from '../../types/route';
 
 // Entrypoint
 const startTime = performance.now();
@@ -8,7 +9,7 @@ const routeDefinitions = await discoverRouteDefinitions();
 const routeModules = await Promise.all(
     routeDefinitions.map(async (routeDefinition) => {
         try {
-            return await import(routeDefinition.filePath);
+            return await import(routeDefinition.filePath) as RouteModuleEntry['module'];
         } catch (error) {
             logger.error(`Failed to import route at ${routeDefinition.filePath}: ${(error as Error).message}\n`, error);
         }

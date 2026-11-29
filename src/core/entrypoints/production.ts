@@ -76,13 +76,13 @@ function shutdown(signal: NodeJS.Signals = 'SIGTERM') {
 
             const errors = results
                 .filter((result) => result.status === 'rejected')
-                .map((result) => result.reason);
+                .map((result): unknown => result.reason);
 
             if (errors.length) throw new AggregateError(errors, 'Worker cleanup failed');
             logger.info('All workers shut down');
         },
         35 * 1000,
-    ).catch((error) => {
+    ).catch((error: unknown) => {
         logger.error('Worker shutdown failed', error);
         process.exit(1);
     });

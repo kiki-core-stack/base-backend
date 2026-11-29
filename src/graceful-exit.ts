@@ -8,7 +8,7 @@ let shutdownPromise: Promise<void> | undefined;
 // Functions
 export const isShuttingDown = () => !!shutdownPromise;
 
-export async function gracefulExit(server?: Server<any>) {
+export async function gracefulExit(server?: Server<undefined>) {
     return await (shutdownPromise ??= Promise
         .resolve()
         .then(async () => {
@@ -20,7 +20,7 @@ export async function gracefulExit(server?: Server<any>) {
                     async () => {
                         const errors: unknown[] = [];
 
-                        await server?.stop().catch((error) => errors.push(error));
+                        await server?.stop().catch((error: unknown) => errors.push(error));
 
                         // Close application-owned resources here, after requests have drained.
 
@@ -35,7 +35,7 @@ export async function gracefulExit(server?: Server<any>) {
 
             logger.success('Graceful shutdown completed');
         })
-        .catch((error) => {
+        .catch((error: unknown) => {
             logger.error('Graceful shutdown failed', error);
             process.exit(1);
         }));
