@@ -18,7 +18,7 @@
     "knip:exports": "knip --exports",
     "lint": "eslint --cache --max-warnings 0",
     "lint:fix": "eslint --cache --fix --max-warnings 0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/core"
   },
   "dependencies": {
     "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#e6109f2cb8a2a9d088042f0491e62b8019e64adc",

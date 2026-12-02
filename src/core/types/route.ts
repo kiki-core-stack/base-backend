@@ -32,7 +32,7 @@ export interface RouteDefinition {
 
 export interface RouteDocs extends Omit<DescribeRouteOptions, 'responses'> {
     /**
-     * A bare schema describes an `application/json` response.
+     * A bare schema is shorthand for `{ schema }`.
      */
     responses?: Partial<Record<'default' | number, RouteDocsResponse | z.ZodType>>;
 }
