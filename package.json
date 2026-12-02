@@ -18,7 +18,7 @@
     "knip:exports": "knip --exports",
     "lint": "eslint --cache --max-warnings 0",
     "lint:fix": "eslint --cache --fix --max-warnings 0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/core"
   },
   "dependencies": {
     "@kikiutils/shared": "^20.1.1",

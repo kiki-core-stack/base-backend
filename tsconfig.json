@@ -8,6 +8,8 @@
   "include": [
     "./build.ts",
     "./src",
-    "./src/core/.generated/auto-imports.d.ts"
-  ]
+    "./src/core/.generated/auto-imports.d.ts",
+    "./tests"
+  ],
+  "exclude": ["./tests/core"]
 }

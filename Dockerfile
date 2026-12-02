@@ -21,6 +21,7 @@ RUN --mount=id=bun-cache,target=/root/.bun/install/cache,type=cache \
 ## Copy application sources and build configuration
 COPY ./.env.production.local ./build.ts ./eslint.config.mjs ./.gitignore ./tsconfig.json ./
 COPY ./src ./src
+COPY ./tests ./tests
 
 ## Validate and build the application, then prune development dependencies
 RUN bun run bootstrap:prod && \
